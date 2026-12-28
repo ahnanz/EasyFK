@@ -1,0 +1,8 @@
+EasyFK for Android
+Copyright (C) 2026 NanzLab
+
+EasyFK is an independent, unofficial EasySMX X20 Pro companion. It is not affiliated with, endorsed by, or supported by EasySMX or the Voltgeist project.
+
+The X20 Pro KeyLinker packet framing and LT165 screen-transfer protocol implementation are based on publicly available Voltgeist protocol work by Amjad AAYD (AmjadAAYD/Voltgeist). Those portions and this combined application are distributed under GNU GPL version 3 or (at your option) any later version. See LICENSE.
+
+Product names and model references are used only to identify compatible hardware. Trademarks remain with their respective owners.

@@ -1,0 +1,19 @@
+[package]
+name = "easyfk-android-core"
+version = "0.3.0"
+edition = "2021"
+authors = ["NanzLab"]
+license = "GPL-3.0-or-later"
+description = "Rust protocol core for EasyFK, an Android EasySMX X20 Pro companion"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = "symbols"
+panic = "abort"

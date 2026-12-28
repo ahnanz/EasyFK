@@ -1,0 +1,52 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "EasyFK",
+  "version": "0.3.0",
+  "identifier": "com.nanzlab.easyfk",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "EasyFK · X20 Pro Studio",
+        "width": 430,
+        "height": 860,
+        "minWidth": 340,
+        "minHeight": 600,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "connect-src": "'self' ipc: http://ipc.localhost",
+        "img-src": "'self' asset: http://asset.localhost data: blob:",
+        "style-src": "'self' 'unsafe-inline'",
+        "font-src": "'self'"
+      },
+      "devCsp": {
+        "default-src": "'self'",
+        "connect-src": "'self' ipc: http://ipc.localhost ws://localhost:1420",
+        "img-src": "'self' asset: http://asset.localhost data: blob:",
+        "style-src": "'self' 'unsafe-inline'",
+        "font-src": "'self'"
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "publisher": "NanzLab",
+    "copyright": "Copyright © 2026 NanzLab",
+    "license": "GPL-3.0-or-later",
+    "shortDescription": "EasySMX X20 Pro companion by NanzLab",
+    "longDescription": "EasyFK is an independent Android companion for EasySMX X20 Pro controller settings and LCD artwork transfer.",
+    "android": {
+      "minSdkVersion": 26
+    }
+  }
+}
