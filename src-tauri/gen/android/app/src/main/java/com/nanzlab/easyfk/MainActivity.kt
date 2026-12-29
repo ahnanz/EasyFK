@@ -28,6 +28,12 @@ class MainActivity : TauriActivity() {
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
     webViewRef = webView
+    // Keep the app chrome fixed-scale; only the LCD editor handles its own
+    // pinch gestures inside the page.
+    webView.settings.setSupportZoom(false)
+    webView.settings.builtInZoomControls = false
+    webView.settings.displayZoomControls = false
+    webView.overScrollMode = android.view.View.OVER_SCROLL_NEVER
     vaderUsbBridge = VaderUsbBridge(applicationContext)
     webView.addJavascriptInterface(vaderUsbBridge!!, "EasyFkVaderUsb")
   }
@@ -40,6 +46,10 @@ class MainActivity : TauriActivity() {
   }
 
   private fun labelForKeyCode(code: Int): String? = when (code) {
+    KeyEvent.KEYCODE_BUTTON_MODE -> "Guide"
+    KeyEvent.KEYCODE_BUTTON_C -> "C"
+    KeyEvent.KEYCODE_BUTTON_Z -> "Z"
+    in KeyEvent.KEYCODE_BUTTON_1..KeyEvent.KEYCODE_BUTTON_16 -> "Button ${code - KeyEvent.KEYCODE_BUTTON_1 + 1}"
     KeyEvent.KEYCODE_BUTTON_A -> "A"
     KeyEvent.KEYCODE_BUTTON_B -> "B"
     KeyEvent.KEYCODE_BUTTON_X -> "X"
@@ -67,9 +77,9 @@ class MainActivity : TauriActivity() {
 
   override fun dispatchKeyEvent(event: KeyEvent): Boolean {
     val label = labelForKeyCode(event.keyCode)
-    val fromGamepad = event.source and InputDevice.SOURCE_GAMEPAD != 0 ||
-      event.source and InputDevice.SOURCE_DPAD != 0 ||
-      event.source and InputDevice.SOURCE_JOYSTICK != 0
+    val fromGamepad = event.isFromSource(InputDevice.SOURCE_GAMEPAD) ||
+      event.isFromSource(InputDevice.SOURCE_DPAD) ||
+      event.isFromSource(InputDevice.SOURCE_JOYSTICK)
     if (label != null && fromGamepad) {
       when (event.action) {
         KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0) {
@@ -84,8 +94,8 @@ class MainActivity : TauriActivity() {
   }
 
   override fun onGenericMotionEvent(event: MotionEvent): Boolean {
-    if (event.source and InputDevice.SOURCE_JOYSTICK != 0 ||
-      event.source and InputDevice.SOURCE_DPAD != 0
+    if (event.isFromSource(InputDevice.SOURCE_JOYSTICK) ||
+      event.isFromSource(InputDevice.SOURCE_DPAD)
     ) {
       val axes = floatArrayOf(
         event.getAxisValue(MotionEvent.AXIS_X),

@@ -30,6 +30,10 @@ declare global {
 export type ControllerFinish = "black" | "white";
 export type ControllerSide = "front" | "rear";
 
+// Flydigi Vader 5 Pro product image from Flydigi's official store listing —
+// used for controller identification; see THIRD_PARTY.md.
+export const VADER_ART = "/controllers/vader5_pro/front.webp";
+
 // X20 Pro product artwork from Voltgeist (Amjad AAYD), GPL-3.0-or-later — see THIRD_PARTY.md.
 export const CONTROLLER_ART: Record<ControllerFinish, Record<ControllerSide, string>> = {
   black: {
@@ -114,14 +118,20 @@ export function stickDirection(x: number, y: number, prefix: string): string | n
   return `${prefix} ${STICK_DIR_NAMES[Math.round(deg / 45) % 8]}`;
 }
 export function snap5(ms: number): number { return Math.max(5, Math.round(ms / 5) * 5); }
-export function liveLabels(state: LivePadState): string[] {
+export function liveLabels(state: LivePadState, includeUnknown = false): string[] {
   const ordered = REMAP_BUTTONS.filter((b) => state.buttons.has(b));
-  return [...ordered, ...(state.ls ? [state.ls] : []), ...(state.rs ? [state.rs] : [])];
+  // The universal Live test shows every button the pad reports; the macro
+  // recorder keeps the default so unsupported keys never enter a macro draft.
+  const extra = includeUnknown
+    ? Array.from(state.buttons).filter((b) => !REMAP_BUTTONS.includes(b)).sort((a, b) => a.localeCompare(b))
+    : [];
+  return [...ordered, ...extra, ...(state.ls ? [state.ls] : []), ...(state.rs ? [state.rs] : [])];
 }
-// Standard Gamepad API button indices -> macro labels (fallback live source).
+// Standard Gamepad API button indices -> labels (fallback live source).
 export const GAMEPAD_BUTTON_LABELS: Record<number, string> = {
   0: "A", 1: "B", 2: "X", 3: "Y", 4: "LB", 5: "RB", 6: "LT", 7: "RT",
   8: "View", 9: "Menu", 10: "L3", 11: "R3", 12: "D-pad Up", 13: "D-pad Down", 14: "D-pad Left", 15: "D-pad Right",
+  16: "Home", 17: "Capture",
 };
 
 export type ErrorExplanation = { title: string; what: string; fixes: string[] };

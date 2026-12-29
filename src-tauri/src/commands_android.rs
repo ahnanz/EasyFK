@@ -610,11 +610,24 @@ pub async fn apply_config_android(
                     .map_err(|e| format!("Macro {}: {e}", slot.slot_name))?,
             );
         }
-        let program = core::MacroProgram {
-            steps,
-            loop_interval_ms: ((slot.loop_interval_ms as u32 + 2) / 5 * 5) as u16,
-            trigger: slot.trigger_mode & 1,
+        // Stored/UI semantics: trigger_mode 0 = Once (interval 0 ms) and
+        // trigger_mode 1 = Hold to loop (positive interval, at least 5 ms).
+        // Both modes keep the X20 header's active wire bit 0; the interval
+        // selects the mode. Normalization preserves the supplied steps,
+        // explicit pauses and timing exactly without appending a release step.
+        let trigger = slot.trigger_mode & 1;
+        let loop_interval_ms = if trigger == 0 {
+            0
+        } else {
+            let snapped = ((slot.loop_interval_ms.max(5) as u32 + 2) / 5 * 5).min(20_475);
+            snapped as u16
         };
+        let program = core::normalize_macro_program(&core::MacroProgram {
+            steps,
+            loop_interval_ms,
+            trigger,
+        })
+        .map_err(|e| format!("Macro {}: {e}", slot.slot_name))?;
         let _ = core::encode_macro_payload(&program)
             .map_err(|e| format!("Macro {}: {e}", slot.slot_name))?;
         macro_programs.push(Some((idx, slot.slot_name.clone(), program)));
@@ -895,13 +908,11 @@ async fn apply_config_inner(
         };
         let record = core::encode_macro_payload(program).map_err(|e| e.to_string())?;
         let current_raw = session.read_macro_record(*idx as u8).await.ok();
-        let current_program = current_raw
+        // Reject legacy test2 bit-1 records here as well as semantic mismatches,
+        // so a silent Once record is rewritten rather than treated as unchanged.
+        if current_raw
             .as_deref()
-            .and_then(|raw| core::decode_macro_record_auto(raw).ok())
-            .flatten();
-        if current_program
-            .as_ref()
-            .is_some_and(|p| core::macro_programs_match(p, program))
+            .is_some_and(|raw| core::macro_record_matches(raw, program))
         {
             unchanged.push(format!("Macro {slot_name}"));
             continue;
@@ -929,10 +940,9 @@ async fn apply_config_inner(
                 verify_len = verify_raw.len();
                 verify_program = core::decode_macro_record_auto(&verify_raw)
                     .map_err(|e| format!("Macro {slot_name}: {e}"))?;
-                if verify_program
-                    .as_ref()
-                    .is_some_and(|p| core::macro_programs_match(p, program))
-                {
+                // Verify both the stored program and the canonical header
+                // (active wire bit 0) so a bit-1 reply cannot pass read-back.
+                if core::macro_record_matches(&verify_raw, program) {
                     matched = true;
                     break;
                 }

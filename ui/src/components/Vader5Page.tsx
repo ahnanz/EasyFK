@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { hexToBytes } from "../types";
+import { VADER_ART, hexToBytes } from "../types";
 import type { VaderFirmwareUpdateInfo, VaderIdentity, VaderUsbDevice } from "../types";
 import { Disclosure, ErrorPanel, SegmentedControl } from "./ui";
 import { RefreshIcon } from "./Icons";
@@ -213,6 +213,13 @@ export default function Vader5Page() {
 
   return (
     <div className="page-stack">
+      <section className="hero-card vader-hero-card" aria-label="Flydigi Vader 5 Pro">
+        <div className="hero-art vader-hero-art">
+          <img className="controller-photo vader-photo" src={VADER_ART} alt="Flydigi Vader 5 Pro controller, front view" draggable={false} />
+          <span className="hero-caption">FLYDIGI VADER 5 PRO · FRONT</span>
+        </div>
+      </section>
+
       <div className="notice-panel"><span className="notice-symbol">i</span><div><strong>USB configuration only</strong><p>Flydigi’s configuration interface is available over a USB-C data cable or 2.4 GHz receiver, not Bluetooth. Connect only one Flydigi USB device at a time. Initial support identifies hardware and reads firmware; settings remain read-only until the firmware dialect and stored-profile backup are verified.</p></div></div>
 
       <section className="card">

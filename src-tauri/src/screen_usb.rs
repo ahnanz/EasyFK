@@ -62,20 +62,16 @@ pub async fn list_screen_usb_devices() -> Result<Vec<ScreenUsbDevice>, String> {
 #[tauri::command(rename_all = "camelCase")]
 pub async fn upload_x20_screen(
     device_path: String,
-    rgba: Vec<u8>,
+    frames: Vec<String>,
+    delay: u32,
     serial: tauri::State<'_, tauri_plugin_serialplugin::api::SerialPort<tauri::Wry>>,
 ) -> Result<ScreenUploadReport, String> {
     if device_path.is_empty() || device_path.len() > 256 {
         return Err("Invalid USB device path".into());
     }
-    if rgba.len()
-        != easyfk_android_core::screen::SCREEN_WIDTH
-            * easyfk_android_core::screen::SCREEN_HEIGHT
-            * 4
-    {
-        return Err("Choose an image and prepare it as a 160×80 RGBA frame first.".into());
+    if !(1..=122).contains(&frames.len()) || frames.iter().any(|s| s.len()!=68268) {
+        return Err("Invalid LCD frames".into());
     }
-
     let serial = serial.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
         static UPLOAD_LOCK: std::sync::OnceLock<std::sync::Mutex<()>> = std::sync::OnceLock::new();
@@ -83,7 +79,10 @@ pub async fn upload_x20_screen(
             .get_or_init(|| std::sync::Mutex::new(()))
             .lock()
             .map_err(|_| "Screen transfer is busy; close and reopen the app.".to_string())?;
-        upload_still_blocking(&serial, &device_path, &rgba)
+        use base64::Engine;
+        let decoded = frames.iter().map(|f| base64::engine::general_purpose::STANDARD.decode(f)
+            .map_err(|_| "Invalid LCD frame".to_string())).collect::<Result<Vec<_>,_>>()?;
+        upload_blocking(&serial, &device_path, &decoded, delay)
     })
     .await
     .map_err(|error| format!("Screen transfer task failed: {error}"))?
@@ -93,9 +92,10 @@ pub async fn upload_x20_screen(
 #[tauri::command(rename_all = "camelCase")]
 pub async fn upload_x20_screen(
     device_path: String,
-    rgba: Vec<u8>,
+    frames: Vec<String>,
+    delay: u32,
 ) -> Result<ScreenUploadReport, String> {
-    let _ = (device_path, rgba);
+    let _ = (device_path, frames, delay);
     Err("X20 Pro screen transfer requires an Android phone with USB host/OTG support.".into())
 }
 
@@ -115,10 +115,11 @@ fn parse_usb_id(value: &str) -> Option<u16> {
 }
 
 #[cfg(target_os = "android")]
-fn upload_still_blocking(
+fn upload_blocking(
     serial: &tauri_plugin_serialplugin::api::SerialPort<tauri::Wry>,
     device_path: &str,
-    rgba: &[u8],
+    frames: &[Vec<u8>],
+    delay: u32,
 ) -> Result<ScreenUploadReport, String> {
     let ports = serial
         .available_ports(false)
@@ -132,8 +133,13 @@ fn upload_still_blocking(
         return Err("Refusing screen write: selected USB device is not the X20 Pro white-flash interface (EEEF:268A).".into());
     }
 
-    let asset = easyfk_android_core::screen::encode_still_asset(rgba)?;
-    let metadata = easyfk_android_core::screen::encode_still_metadata(&asset)?;
+    let (asset, metadata) = if frames.len() == 1 {
+        let data = easyfk_android_core::screen::encode_still_asset(&frames[0])?;
+        let meta = easyfk_android_core::screen::encode_still_metadata(&data)?;
+        (data, meta)
+    } else {
+        easyfk_android_core::screen::animation(frames, delay)?
+    };
     let chip_magic = open_and_negotiate(serial, device_path)?;
     if chip_magic != easyfk_android_core::screen::SCREEN_X20_PRO_MAGIC {
         let _ = serial.close(device_path.to_string());

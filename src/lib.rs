@@ -27,8 +27,10 @@ pub use config::{
 };
 pub use macro_codec::{
     decode_macro_host_record, decode_macro_record_auto, encode_macro_payload,
-    macro_mask_for_labels, macro_programs_match, MacroProgram, MacroStep, MaskLayout,
-    MACRO_STEP_SIZE, MAX_MACRO_ENTRIES,
+    macro_mask_for_labels, macro_programs_match, macro_record_matches,
+    macro_trigger_from_loop_interval, macro_trigger_from_wire, macro_trigger_to_wire,
+    normalize_macro_program, MacroProgram, MacroStep, MaskLayout, MACRO_STEP_SIZE,
+    MAX_MACRO_ENTRIES,
 };
 
 pub const CONFIG_SERVICE_UUID: &str = "d7f010e0-660d-46e9-96c3-19c4148bdab5";

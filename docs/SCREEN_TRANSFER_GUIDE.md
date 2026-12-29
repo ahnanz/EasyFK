@@ -4,11 +4,11 @@
 
 This guide covers the EasySMX X20 Pro front display only. Controller settings continue to use Bluetooth Low Energy; **LCD artwork transfer uses USB-C OTG** because the X20 Pro enters a separate LT165 white-flash USB serial mode for screen writes.
 
-> **Build status:** The Android SDK/NDK are installed and the generated project targets API 37. The Android Rust library cross-compiles, but APK packaging is still being validated. LCD transfer remains unverified on a physical Android 17 phone and X20 Pro.
+
 
 ## What the transfer does
 
-The app converts one still image to the X20 Pro's 160 × 80 RGB565 screen format, connects to the controller's white-flash USB serial interface, confirms the LT165 chip and supported flash ID, writes the screen asset and its metadata, then asks the controller to verify both regions with CRC. It does **not** update controller firmware or change button, curve, RGB, or vibration settings. The app cannot read back and display the pixels already on the controller; it verifies the newly written data by CRC.
+The app converts a still image or animated GIF to the X20 Pro's 160 × 80 RGB565 screen format, connects to the controller's white-flash USB serial interface, confirms the LT165 chip and supported flash ID, writes the screen asset and its metadata, then asks the controller to verify both regions with CRC. It does **not** update controller firmware or change button, curve, RGB, or vibration settings. The app cannot read back and display the pixels already on the controller; it verifies the newly written data by CRC.
 
 > Do not unplug the phone, OTG adapter, or controller while the transfer is running. Use a data-capable cable and make sure the phone supports USB host / OTG mode.
 
@@ -17,7 +17,7 @@ The app converts one still image to the X20 Pro's 160 × 80 RGB565 screen format
 - An Android phone with USB host / OTG support.
 - A USB-C OTG adapter (or a USB-C host cable) and a **data** cable that fits the controller.
 - The EasySMX X20 Pro.
-- An image in PNG, JPEG, or WebP format. The current mobile uploader transfers a still frame, not an animated GIF.
+- Choose a PNG, JPEG, WebP or GIF file.
 
 ## Enter white-flash mode
 
@@ -47,7 +47,7 @@ If the display does not turn white, power the controller off and repeat the sequ
 
 | Control | What it does |
 | --- | --- |
-| **Choose image** | Loads one local still image and prepares a 160 × 80 preview. It does not write to the controller. |
+| **Choose image** | Loads a local image or GIF and prepares a 160 × 80 preview. It does not write to the controller. |
 | **Image fit** | Chooses whether the preview/upload crops to fill the screen or keeps the whole image with letterboxing. |
 | **Find X20 Pro USB device** | Scans attached USB serial devices and filters for `EEEF:268A`. It does not write to any device. |
 | **X20 Pro screen interface** | Selects the exact USB path that the app re-checks before opening. Android asks for permission when the upload opens that device. |
@@ -80,5 +80,5 @@ The app closes the serial port when it can and does not report success. Re-enter
 ## Current limitations
 
 - Android USB host support, white-flash entry, and the serial handshake still require verification on a real Android 17 phone and X20 Pro.
-- Only still artwork is exposed in the current screen; animated artwork is a later milestone.
+- GIF uploads use up to 122 frames with a uniform delay. Timing may differ from the preview.
 - The transfer is specific to the X20 Pro's `EEEF:268A` LT165 interface and does not support firmware updates or other controller models.

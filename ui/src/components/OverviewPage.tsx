@@ -1,10 +1,10 @@
 import { CONTROLLER_ART } from "../types";
-import type { ControllerFinish, ControllerSide, ControllerStatus, View } from "../types";
+import type { ControllerFinish, ControllerSide, ControllerStatus } from "../types";
 import { ErrorPanel, SegmentedControl } from "./ui";
-import { CheckIcon, DisplayIcon, LiveIcon, RefreshIcon, StudioIcon } from "./Icons";
+import { CheckIcon, RefreshIcon } from "./Icons";
 
 export default function OverviewPage({
-  status, busy, busyLabel, error, finish, side, onFinish, onSide, onConnect, onRefresh, onDisconnect, onNavigate,
+  status, busy, busyLabel, error, finish, side, onFinish, onSide, onConnect, onRefresh, onDisconnect,
 }: {
   status: ControllerStatus;
   busy: boolean;
@@ -17,7 +17,6 @@ export default function OverviewPage({
   onConnect: () => void;
   onRefresh: () => void;
   onDisconnect: () => void;
-  onNavigate: (v: View) => void;
 }) {
   const connected = status.connected;
   const batteryPct = status.batteryPercent ?? (status.batteryLevel == null ? null : status.batteryLevel * 25);
@@ -74,16 +73,6 @@ export default function OverviewPage({
           <strong className="numeric firmware-value">{status.firmware ?? "—"}</strong>
           <small>{status.firmware ? "Reported by controller" : "Read on connect"}</small>
         </article>
-      </section>
-
-      <section aria-label="Quick actions">
-        <h2 className="section-title">Quick actions</h2>
-        <div className="quick-grid">
-          <button type="button" className="quick-card" onClick={() => onNavigate("studio")}><StudioIcon size={22} /><span>Studio</span><small>Buttons, curves & macros</small></button>
-          <button type="button" className="quick-card" onClick={() => onNavigate("live")}><LiveIcon size={22} /><span>Live test</span><small>Press & stick test</small></button>
-          <button type="button" className="quick-card" onClick={() => onNavigate("display")}><DisplayIcon size={22} /><span>Display</span><small>USB-C screen artwork</small></button>
-          <button type="button" className="quick-card vader-accent" onClick={() => onNavigate("vader")}><span className="quick-vader-dot" aria-hidden="true" /><span>Vader 5 Pro</span><small>USB configuration</small></button>
-        </div>
       </section>
 
       <section className="info-pill">

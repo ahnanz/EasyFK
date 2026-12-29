@@ -1,5 +1,9 @@
 # EasyFK for Android
 
+**Flydigi Vader 5 Pro support is experimental. I haven’t tested it on a physical Vader 5 Pro.**
+
+[Download EasyFK 0.5.0 for ARM64](https://github.com/ahnanz/EasyFK/releases/download/v0.5.0/EasyFK-0.5.0-arm64-signed.apk) · [Installation and upgrade instructions](INSTALL.md)
+
 **EasyFK by NanzLab** is an independent Android companion for the **EasySMX X20 Pro**, with early USB-HID identification and firmware checking for the **Flydigi Vader 5 Pro**.
 
 - **Bluetooth Low Energy** is used for controller discovery, identity verification, and controller settings.
@@ -16,20 +20,23 @@ EasyFK is not affiliated with or endorsed by EasySMX or Voltgeist. It does not u
 - BLE permission flow, service scan, identity request, battery read (exact percentage from the standard BLE battery service when exposed, plus the verified KeyLinker power query: four-step level 1–4 and charging — the pad reports steps, not an exact percentage), and disconnect handling.
 - Studio configuration over BLE with safe read → diff → write → read-back verification for button assignments, stick/trigger curves, vibration ceilings, RGB lighting (24-byte record patched in place), and M1–M6 macros. Every write chunk requires the KeyLinker ACK (`02 DF AA`); every written section is re-read and compared before success is reported. Turbo is not written over BLE in this build, and empty macro slots are left untouched rather than cleared. Macros can also be captured live: the Android activity forwards paired-gamepad key/stick events into the Studio recorder (with a WebView Gamepad API fallback), which turns held combinations and gaps into timed steps.
 - Android USB-host enumeration restricted to the X20 Pro white-flash USB identity (`EEEF:268A`).
-- **EXPERIMENTAL — not hardware-verified:** still-image LCD path with 160 × 80 packing, X20 Pro LT165 handshake, supported NOR flash allowlist, fixed screen-region writes, explicit confirmation, acknowledgements, and per-region CRC read-back.
+- **EXPERIMENTAL — not hardware-verified:** still and animated LCD path with 160 × 80 packing, X20 Pro LT165 handshake, supported NOR flash allowlist, fixed screen-region writes, explicit confirmation, acknowledgements, and per-region CRC read-back.
+- In 0.5.0, Device offers four saved themes. Live accepts Android gamepad input without a Studio connection. Show ms controls timing for individual events.
+- In Display, drag or pinch the preview to frame artwork and tap Rotate to turn it 90°. GIFs animate in the editor. Upload prepares up to 122 frames with a uniform delay for the LT165 display.
+- Once uses a zero loop interval. Hold to loop uses a positive interval. Studio preserves the steps you enter exactly, including explicit pauses, and does not add a trailing release step.
 - Rebuilt interface (0.4.0): dark obsidian theme, frosted top bar with the X20 Pro | Vader 5 switcher and connection pill, fixed 5-tab bottom dock (Home, Studio, Live, Display, Device), and tabbed Studio with persistent draft state. The Overview keeps the Voltgeist X20 Pro artwork (front/rear views, black/white finishes); all views keep explanatory “What this does” disclosures for user actions.
 - Live test with a stick radar and per-press ms timings, plus an inline stick-curve editor in Studio.
 - Live button test: logs every physical press/release from the paired gamepad with millisecond timestamps and hold durations (toggleable), held-button chips, and stick-axis readouts; nothing is written to the controller.
 - Studio extras: idle auto-shutdown (1–30 min or never) inside the verified Vibration write, phone-local named profiles, JSON export/import, and Eco/defaults draft presets.
 - Step-by-step [Android LCD transfer guide](docs/SCREEN_TRANSFER_GUIDE.md), including white-flash entry, OTG setup, upload, and troubleshooting.
 
-**Not hardware-verified yet:** a signed installable APK is generated (see `INSTALL.md`), but no BLE or USB transfer has been tested on a physical Android 17 phone and X20 Pro. Animated screen art also remains future work. Treat the first on-device Studio apply as a supervised check: read first, change one section, and confirm the read-back result.
+**Hardware testing is incomplete.** Check macro behavior on your controller after applying changes.
 
 ## Screen artwork: USB-C OTG
 
 The display transfer is separate from Bluetooth settings. The X20 Pro must be powered off, then connected to an Android phone acting as USB host while holding **M** until the screen turns white. The app filters for `VID:PID EEEF:268A`, verifies the screen chip and flash ID, writes only the artwork/metadata regions, and reports success only after matching CRC read-back. The Android transfer guide explains the full process and its limits.
 
-Use a data-capable cable and an OTG-capable phone. Do not disconnect the cable during a transfer. The app cannot read and show the controller's existing LCD pixels. The current mobile uploader handles still images only.
+Use a data-capable cable and an OTG-capable phone. Do not disconnect the cable during a transfer. The app cannot read and show the controller's existing LCD pixels.
 
 ## Safety boundaries
 

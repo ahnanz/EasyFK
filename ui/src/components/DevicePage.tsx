@@ -1,4 +1,6 @@
+import { useState } from "react";
 import type { ControllerStatus } from "../types";
+import { THEMES, applyTheme, getStoredTheme } from "../theme";
 import { ChevronRightIcon } from "./Icons";
 
 const LICENSES = [
@@ -12,6 +14,7 @@ const LICENSES = [
 ];
 
 export default function DevicePage({ status, connected }: { status: ControllerStatus; connected: boolean }) {
+  const [activeTheme, setActiveTheme] = useState(getStoredTheme);
   const rows: Array<[string, string]> = [
     ["Model", status.model ?? "Not connected"],
     ["Connection", connected ? "Bluetooth Low Energy" : "—"],
@@ -21,6 +24,33 @@ export default function DevicePage({ status, connected }: { status: ControllerSt
   ];
   return (
     <div className="page-stack">
+      <section className="card">
+        <div className="eyebrow">APPEARANCE</div>
+        <h2 className="card-title">App theme</h2>
+        <p className="muted">Choose how EasyFK looks. Your choice is saved on this phone.</p>
+        <div className="theme-grid" role="radiogroup" aria-label="App theme">
+          {THEMES.map((theme) => {
+            const selected = activeTheme === theme.id;
+            return (
+              <button
+                key={theme.id}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                className={`theme-option ${selected ? "active" : ""}`}
+                onClick={() => { applyTheme(theme.id); setActiveTheme(theme.id); }}
+              >
+                <span className="theme-swatches" aria-hidden="true">
+                  {theme.swatches.map((color) => <span key={color} style={{ background: color }} />)}
+                </span>
+                <span className="theme-copy"><strong>{theme.name}</strong><small>{theme.description}</small></span>
+                <span className="theme-check" aria-hidden="true">{selected ? "✓" : ""}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       <section className="card">
         <div className="eyebrow">CONNECTION</div>
         <h2 className="card-title">Connection details</h2>
@@ -51,6 +81,7 @@ export default function DevicePage({ status, connected }: { status: ControllerSt
           <div><strong>NanzLab</strong><small>EasyFK Android app, X20 Pro integration, and UI.</small></div>
           <div><strong>Amjad AAYD · Voltgeist</strong><small>Upstream KeyLinker and LT165 protocol research, plus the X20 Pro product artwork and wallpaper used in this app; GPL-3.0-or-later.</small></div>
           <div><strong>Mikalai Kaliaha · OpenFlydigi</strong><small>Vader 5 Pro USB-HID identification and firmware field reference; MIT source and CC0 protocol documentation. See bundled OpenFlydigi notice.</small></div>
+          <div><strong>Flydigi</strong><small>Vader 5 Pro product image from Flydigi’s official store listing, used for controller identification. Flydigi and Vader are trademarks of their owner.</small></div>
           <div><strong>MnlPhlp</strong><small>tauri-plugin-blec · MIT OR Apache-2.0.</small></div>
           <div><strong>s00d</strong><small>tauri-plugin-serialplugin 4.0.0 · Apache-2.0 OR MIT; android-usb-serial · Apache-2.0 OR MIT.</small></div>
           <div><strong>Tauri, React, Vite, and TypeScript contributors</strong><small>See the bundled third-party notices for component-by-component license details.</small></div>

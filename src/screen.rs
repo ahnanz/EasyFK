@@ -238,3 +238,69 @@ mod tests {
         );
     }
 }
+
+// LT165 raw animation layout from AmjadAAYD/Voltgeist, screen.rs (GPL-3.0+).
+pub fn animation(frames: &[Vec<u8>], delay: u32) -> Result<(Vec<u8>,Vec<u8>),String> {
+    const SIZE: usize = SCREEN_WIDTH * SCREEN_HEIGHT * 2;
+    if !(2..=122).contains(&frames.len()) || !(20..=2550).contains(&delay) {
+        return Err("Invalid animation length or timing".into());
+    }
+    let mut asset = vec![0; 2 + 16 * frames.len()];
+    asset[..2].copy_from_slice(&(frames.len() as u16).to_le_bytes());
+    for (i,frame) in frames.iter().enumerate() {
+        let still = encode_still_asset(frame)?;
+        let row = 2 + 16*i;
+        let offset = asset.len() as u32;
+        asset[row..row+4].copy_from_slice(&offset.to_le_bytes());
+        asset[row+8..row+16].copy_from_slice(&still[4..12]);
+        // Keep the exact RGB565 byte order produced by the known-good still
+        // asset encoder; swapping the bytes turns blues/greens red (the GIF
+        // green-tint bug).
+        asset.reserve(SIZE);
+        asset.extend_from_slice(&still[12..]);
+    }
+    let mut meta = encode_still_metadata(&asset)?;
+    meta[4..8].copy_from_slice(&5u32.to_le_bytes());
+    let crc = screen_crc32(&meta[..16]);
+    meta[16..20].copy_from_slice(&crc.to_le_bytes());
+    meta[20] = (delay / 10) as u8;
+    Ok((asset,meta))
+}
+
+#[test]
+fn animation_header_and_byte_order() {
+    let mut first = vec![0;51200];
+    first[159*4]=255;
+    let still = encode_still_asset(&first).unwrap();
+    let (data,meta)=animation(&[first,vec![0;51200]],80).unwrap();
+    assert_eq!(&data[..6], &[2,0,34,0,0,0]);
+    // RGB565 red is 0xF800, written big-endian like the still asset.
+    assert_eq!(&data[34..36], &[248,0]);
+    assert_eq!(&data[34..34+25600], &still[12..]);
+    assert_eq!(&data[18..22], &25634u32.to_le_bytes());
+    assert_eq!(meta[4],5);
+    assert_eq!(meta[20],8);
+    assert_eq!(&meta[12..16],&screen_crc32(&data).to_le_bytes());
+    assert_eq!(&meta[16..20],&screen_crc32(&meta[..16]).to_le_bytes());
+}
+
+#[test]
+fn animation_keeps_known_blue_color_byte_order() {
+    // Regression for the GIF green-tint bug: #0E4572 must stay blue. Its
+    // RGB565 big-endian bytes are 0x0A2E; the old per-pixel swap turned this
+    // into 0x2E0A (green-dominant). Every raw animation pixel should match
+    // the still encoder exactly.
+    let mut frame = vec![0u8; 51200];
+    for pixel in frame.chunks_exact_mut(4) {
+        pixel[0] = 0x0E;
+        pixel[1] = 0x45;
+        pixel[2] = 0x72;
+        pixel[3] = 0xFF;
+    }
+    let still = encode_still_asset(&frame).unwrap();
+    let (data, _meta) = animation(&[frame.clone(), frame], 80).unwrap();
+    assert_eq!(&still[12..14], &[0x0A, 0x2E]);
+    assert_eq!(&data[34..36], &[0x0A, 0x2E]);
+    assert_eq!(&data[34..34+25600], &still[12..]);
+    assert!(data[34..34+2*25600].chunks_exact(2).all(|p| p == [0x0A, 0x2E]));
+}

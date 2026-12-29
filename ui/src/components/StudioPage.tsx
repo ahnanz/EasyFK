@@ -586,12 +586,35 @@ export default function StudioPage({
               <div className="field-label">Trigger mode</div>
               <div className="segmented-row" role="group" aria-label="Trigger mode">
                 {[{ v: 0, l: "Once" }, { v: 1, l: "Hold to loop" }].map((o) => (
-                  <button key={o.v} type="button" className={`chip grow-chip ${slot.triggerMode === o.v ? "active" : ""}`} aria-pressed={slot.triggerMode === o.v} disabled={disabled || recording} onClick={() => patchSlot({ triggerMode: o.v })}>{o.l}</button>
+                  <button
+                    key={o.v}
+                    type="button"
+                    className={`chip grow-chip ${slot.triggerMode === o.v ? "active" : ""}`}
+                    aria-pressed={slot.triggerMode === o.v}
+                    disabled={disabled || recording}
+                    onClick={() => patchSlot(o.v === 0
+                      ? { triggerMode: 0, loopIntervalMs: 0 }
+                      : { triggerMode: 1, loopIntervalMs: slot.loopIntervalMs >= 5 ? slot.loopIntervalMs : 40 })}
+                  >{o.l}</button>
                 ))}
               </div>
               <label className="field-label">Loop interval (ms)
-                <input type="number" min={0} step={5} className="text-input" value={slot.loopIntervalMs} disabled={disabled || recording} onChange={(e) => patchSlot({ loopIntervalMs: Number(e.currentTarget.value) || 0 })} />
+                <input
+                  type="number"
+                  min={5}
+                  max={20475}
+                  step={5}
+                  className="text-input"
+                  value={slot.triggerMode === 0 ? 0 : slot.loopIntervalMs}
+                  disabled={disabled || recording || slot.triggerMode === 0}
+                  onChange={(e) => patchSlot({ loopIntervalMs: Math.min(20475, Math.max(5, Number(e.currentTarget.value) || 40)) })}
+                />
               </label>
+              <p className="muted small">
+                {slot.triggerMode === 0
+                  ? "Once plays the steps a single time when the macro is triggered. Its loop interval is fixed at 0 ms."
+                  : "Hold to loop repeats the steps every loop interval (minimum 5 ms) for as long as the macro is held. Default 40 ms."}
+              </p>
               <div className="step-list">
                 {slot.steps.map((step, i) => (
                   <div className="macro-step" key={i}>

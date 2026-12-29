@@ -1,28 +1,32 @@
 # Install EasyFK Android APK
 
+**Flydigi Vader 5 Pro support is experimental. I haven’t tested it on a physical Vader 5 Pro.**
+
+**Upgrading from 0.4.0?** Export your profiles first. Version 0.5.0 uses a new signing key. Uninstall the old release before installing this APK, then import your profiles. Uninstalling removes local app data.
+
 Use the corrected signed ARM64 APK:
 
-`EasyFK-0.4.0-arm64-signed.apk`
+`EasyFK-0.5.0-arm64-signed.apk`
 
 ## Verification
 
 - Package: `com.nanzlab.easyfk`
-- Version: `0.4.0 (4000)`
+- Version: `0.5.0 (5000)`
 - Minimum Android: API 26 / Android 8.0
 - Target Android: API 37 / Android 17
 - Architecture: ARM64 (`arm64-v8a`)
 - Signature: NanzLab EasyFK release keystore
 - Signature schemes: APK Signature Scheme v2 and v3 verified
 - Native library: stored uncompressed and 4096-byte page-aligned for `extractNativeLibs=false`
-- SHA-256: `ec697240b60ef0c6ef58d3b61a633e530384433755904f3a25d01c8d6ad6fd46`
+- SHA-256: `6ee96cc1d0b622506352ffddd17e069ae9567df56e24c90911d6956dffe043da`
 - Rebuilt interface: dark obsidian theme, frosted top bar with the X20 Pro | Vader 5 switcher and an Online/Offline pill, a fixed 5-tab bottom dock (Home, Studio, Live, Display, Device), a tabbed Studio that keeps your draft while you move around, an inline stick-curve editor, and a stick-radar live test. The backend commands, USB/BLE bridges, and safety confirmations are unchanged.
-- Signing: this rebuilt 0.4.0 APK is signed with a new NanzLab EasyFK release key (the previous keystore was not in the repository). If you installed the earlier 0.4.0 build, uninstall EasyFK once before installing this APK.
-- Includes the Studio build: BLE configuration read/write with per-section read-back verification (buttons, curves, vibration, RGB, M1–M6 macros), plus the live macro recorder, the Live button test (per-press ms timings), phone-local profiles with JSON export/import, Eco/defaults draft presets, and the idle auto-shutdown setting. The Overview now uses the Voltgeist X20 Pro artwork (front/rear, black/white finishes) and a new EasyFK logo. The Overview battery reading now also uses the controller's KeyLinker power reply (four-step level 1–4 and charging; the pad reports steps, not an exact percentage) when the standard BLE battery service is not exposed. Physical-device behaviour is still unverified — supervise the first apply.
+
+- Studio supports macro editing, BLE read-back verification, and profile export and import.
 - Flydigi Vader 5 Pro: experimental USB-C cable / 2.4 GHz receiver support. The Vader tab can identify the controller, show all-chip firmware, download a legacy-profile JSON backup, and check Flydigi’s latest Main firmware. Vader settings editing and firmware flashing are not enabled in this build.
 
 ## Install from the phone
 
-1. Copy `EasyFK-0.4.0-arm64-signed.apk` to the Android phone.
+1. Copy `EasyFK-0.5.0-arm64-signed.apk` to the Android phone.
 2. Open it in the phone's Files app.
 3. Allow installation from that app if Android asks.
 4. Tap Install. The app is `EasyFK` by NanzLab.
@@ -31,10 +35,10 @@ Use the corrected signed ARM64 APK:
 
 1. Enable Developer options and USB debugging on the Android phone.
 2. Connect the phone by USB and authorize the computer.
-3. From this project directory, run:
+3. From the folder containing the downloaded APK, run:
 
 ```sh
-/root/Android/Sdk/platform-tools/adb install -r EasyFK-0.4.0-arm64-signed.apk
+adb install -r EasyFK-0.5.0-arm64-signed.apk
 ```
 
 4. Open `EasyFK` from the launcher.
@@ -42,8 +46,8 @@ Use the corrected signed ARM64 APK:
 If Android reports a signature mismatch with an older EasyFK build, uninstall only that old EasyFK package first:
 
 ```sh
-/root/Android/Sdk/platform-tools/adb uninstall com.nanzlab.easyfk
-/root/Android/Sdk/platform-tools/adb install EasyFK-0.4.0-arm64-signed.apk
+adb uninstall com.nanzlab.easyfk
+adb install EasyFK-0.5.0-arm64-signed.apk
 ```
 
 ## Physical hardware testing
