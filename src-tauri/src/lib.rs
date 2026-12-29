@@ -22,6 +22,10 @@ pub fn run() {
             commands::disconnect_controller,
             commands::read_controller_config,
             commands::apply_controller_config,
+            commands::check_vader5_firmware_update,
+            commands::build_vader_legacy_info_query,
+            commands::build_vader_gpa6_info_query,
+            commands::parse_vader_identity,
             screen_usb::list_screen_usb_devices,
             screen_usb::upload_x20_screen
         ])

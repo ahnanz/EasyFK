@@ -1,0 +1,8 @@
+OpenFlydigi identity/protocol reference
+
+Copyright (c) 2026 Mikalai Kaliaha
+
+EasyFK's src/flydigi.rs is an independent Rust reimplementation of the Vader 5 Pro identity framing and firmware field layouts described in OpenFlydigi's MIT-licensed source and CC0-1.0 protocol documentation. No OpenFlydigi source files are bundled.
+
+OpenFlydigi project: https://github.com/mkaliaha/openflydigi
+MIT License: https://github.com/mkaliaha/openflydigi/blob/main/LICENSES/MIT.txt

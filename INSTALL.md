@@ -2,24 +2,25 @@
 
 Use the corrected signed ARM64 APK:
 
-`EasyFK-0.3.0-arm64-signed.apk`
+`EasyFK-0.4.0-arm64-signed.apk`
 
 ## Verification
 
 - Package: `com.nanzlab.easyfk`
-- Version: `0.3.0 (3000)`
+- Version: `0.4.0 (4000)`
 - Minimum Android: API 26 / Android 8.0
 - Target Android: API 37 / Android 17
 - Architecture: ARM64 (`arm64-v8a`)
 - Signature: NanzLab EasyFK release keystore
 - Signature schemes: APK Signature Scheme v2 and v3 verified
 - Native library: stored uncompressed and 4096-byte page-aligned for `extractNativeLibs=false`
-- SHA-256: `8002b48618bf49b7eaa6caf5281202fdec88c3b0138ff4df4b66270aa758c0c3`
+- SHA-256: `0e631a15aa9f3fbf5c300a2e9473bb616c77b48ff8d9826dfebd7c6babde4251`
 - Includes the Studio build: BLE configuration read/write with per-section read-back verification (buttons, curves, vibration, RGB, M1–M6 macros), plus the live macro recorder, the Live button test (per-press ms timings), phone-local profiles with JSON export/import, Eco/defaults draft presets, and the idle auto-shutdown setting. The Overview now uses the Voltgeist X20 Pro artwork (front/rear, black/white finishes) and a new EasyFK logo. The Overview battery reading now also uses the controller's KeyLinker power reply (four-step level 1–4 and charging; the pad reports steps, not an exact percentage) when the standard BLE battery service is not exposed. Physical-device behaviour is still unverified — supervise the first apply.
+- Flydigi Vader 5 Pro: experimental USB-C cable / 2.4 GHz receiver support. The Vader tab can identify the controller, show all-chip firmware, download a legacy-profile JSON backup, and check Flydigi’s latest Main firmware. Vader settings editing and firmware flashing are not enabled in this build.
 
 ## Install from the phone
 
-1. Copy `EasyFK-0.3.0-arm64-signed.apk` to the Android phone.
+1. Copy `EasyFK-0.4.0-arm64-signed.apk` to the Android phone.
 2. Open it in the phone's Files app.
 3. Allow installation from that app if Android asks.
 4. Tap Install. The app is `EasyFK` by NanzLab.
@@ -31,7 +32,7 @@ Use the corrected signed ARM64 APK:
 3. From this project directory, run:
 
 ```sh
-/root/Android/Sdk/platform-tools/adb install -r EasyFK-0.3.0-arm64-signed.apk
+/root/Android/Sdk/platform-tools/adb install -r EasyFK-0.4.0-arm64-signed.apk
 ```
 
 4. Open `EasyFK` from the launcher.
@@ -40,7 +41,7 @@ If Android reports a signature mismatch with an older EasyFK build, uninstall on
 
 ```sh
 /root/Android/Sdk/platform-tools/adb uninstall com.nanzlab.easyfk
-/root/Android/Sdk/platform-tools/adb install EasyFK-0.3.0-arm64-signed.apk
+/root/Android/Sdk/platform-tools/adb install EasyFK-0.4.0-arm64-signed.apk
 ```
 
 ## Physical hardware testing

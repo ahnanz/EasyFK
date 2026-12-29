@@ -102,6 +102,194 @@ pub struct ApplyReport {
     pub summary: String,
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VaderFirmwareUpdateInfo {
+    pub current_version: String,
+    pub latest_version: Option<String>,
+    pub update_available: bool,
+    pub download_url: Option<String>,
+    pub release_notes: Option<String>,
+    pub message: String,
+}
+
+#[tauri::command]
+pub fn build_vader_legacy_info_query() -> Vec<u8> {
+    easyfk_android_core::flydigi::build_legacy_info_query().to_vec()
+}
+
+#[tauri::command]
+pub fn build_vader_gpa6_info_query(output_report_id: u8) -> Vec<u8> {
+    let frame = easyfk_android_core::flydigi::build_gpa6_info_frame();
+    if output_report_id == 0 {
+        frame.to_vec()
+    } else {
+        let mut report = Vec::with_capacity(frame.len() + 1);
+        report.push(output_report_id);
+        report.extend_from_slice(&frame);
+        report
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VaderIdentityResponse {
+    pub device_type: u8,
+    pub model: String,
+    pub protocol: String,
+    pub connect_type: String,
+    pub battery_level: u8,
+    pub charging: bool,
+    pub firmware: BTreeMap<String, Option<String>>,
+    pub features_raw: Option<u8>,
+}
+
+#[tauri::command(rename_all = "camelCase")]
+pub fn parse_vader_identity(
+    report: Vec<u8>,
+    protocol: String,
+    unnumbered_legacy: bool,
+    input_report_ids: Vec<u8>,
+) -> Result<Option<VaderIdentityResponse>, String> {
+    use easyfk_android_core::flydigi::{
+        parse_gpa6_info_body, parse_legacy_info_reply, strip_input_report_id, Error,
+    };
+    let parsed = match protocol.as_str() {
+        "legacy-7.1" => parse_legacy_info_reply(&report, unnumbered_legacy),
+        "gpa6-7.2" => parse_gpa6_info_body(strip_input_report_id(&report, &input_report_ids)),
+        _ => return Err("Unknown Vader 5 Pro protocol selection.".into()),
+    };
+    match parsed {
+        Ok(identity) => Ok(Some(VaderIdentityResponse {
+            device_type: identity.device_type,
+            model: identity.model,
+            protocol: identity.protocol,
+            connect_type: identity.connect_type,
+            battery_level: identity.battery_level,
+            charging: identity.charging,
+            firmware: identity.firmware,
+            features_raw: identity.features_raw,
+        })),
+        Err(Error::InvalidReport | Error::InvalidGpa6Checksum) => Ok(None),
+        Err(error) => Err(error.to_string()),
+    }
+}
+
+/// Checks Flydigi's official firmware catalog. This is read-only and does not
+/// flash firmware. Firmware updates remain gated until the device-specific
+/// updater can verify the image and recovery path for the connected unit.
+#[tauri::command]
+pub async fn check_vader5_firmware_update(
+    device_type: u16,
+    current_version: String,
+) -> Result<VaderFirmwareUpdateInfo, String> {
+    if !matches!(device_type, 130 | 144 | 145) {
+        return Err(
+            "Firmware catalog check is only available for recognized Vader 5 Pro editions.".into(),
+        );
+    }
+    if current_version.is_empty()
+        || current_version.len() > 32
+        || !current_version
+            .chars()
+            .all(|c| c.is_ascii_digit() || c == '.')
+    {
+        return Err("The controller did not report a valid Main firmware version.".into());
+    }
+    let client = reqwest::Client::builder()
+        .user_agent("EasyFK/0.4.0 (NanzLab; Vader 5 Pro firmware check)")
+        .https_only(true)
+        .timeout(std::time::Duration::from_secs(15))
+        .build()
+        .map_err(|e| format!("Could not prepare Flydigi firmware check: {e}"))?;
+    let body = serde_json::json!({
+        "device_code": "f5",
+        "device_id": device_type,
+        "app_version": "5.0.3.12",
+        "main_chip": current_version,
+    });
+    let response = client
+        .post("https://space_station.flydigi.com/api/Update/firmware")
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| format!("Could not reach Flydigi's firmware catalog: {e}"))?;
+    if !response.status().is_success() {
+        return Err(format!(
+            "Flydigi's firmware catalog returned HTTP {}.",
+            response.status()
+        ));
+    }
+    let payload: serde_json::Value = response
+        .json()
+        .await
+        .map_err(|e| format!("Flydigi returned an unreadable firmware response: {e}"))?;
+    if payload.get("code").and_then(|v| v.as_i64()) != Some(0) {
+        return Err("Flydigi's firmware catalog did not accept the version check.".into());
+    }
+    let main = payload
+        .get("data")
+        .and_then(|v| v.get("chip_list"))
+        .and_then(|v| v.get("main_chip"));
+    let Some(main) = main.filter(|v| !v.is_null()) else {
+        return Ok(VaderFirmwareUpdateInfo {
+            current_version: current_version.clone(),
+            latest_version: None,
+            update_available: false,
+            download_url: None,
+            release_notes: None,
+            message: format!(
+                "Flydigi reports no Main firmware update for version {current_version}."
+            ),
+        });
+    };
+    let latest = main
+        .get("version")
+        .and_then(|v| v.as_str())
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| "Flydigi's update entry has no version.".to_string())?
+        .to_string();
+    let url = main.get("url").and_then(|v| v.as_str()).map(str::to_string);
+    if let Some(url) = &url {
+        let safe_host = url.starts_with("https://api-web.cdn.flydigi.com/")
+            || url.starts_with("http://api-web.cdn.flydigi.com/");
+        if !safe_host {
+            return Err(
+                "Flydigi returned an untrusted firmware download host; refusing the link.".into(),
+            );
+        }
+    }
+    let update_available = firmware_version_is_newer(&latest, &current_version);
+    Ok(VaderFirmwareUpdateInfo {
+        current_version: current_version.clone(),
+        latest_version: Some(latest.clone()),
+        update_available,
+        download_url: url.map(|u| u.replacen("http://", "https://", 1)),
+        release_notes: main
+            .get("info")
+            .and_then(|v| v.as_str())
+            .map(str::to_string),
+        message: if update_available {
+            format!("Flydigi lists Main firmware {latest} for this controller (currently {current_version}).")
+        } else {
+            format!("Main firmware {current_version} is current according to Flydigi's catalog.")
+        },
+    })
+}
+
+fn firmware_version_is_newer(candidate: &str, current: &str) -> bool {
+    fn parse(v: &str) -> Option<Vec<u32>> {
+        v.split('.').map(|part| part.parse().ok()).collect()
+    }
+    let (Some(mut candidate), Some(mut current)) = (parse(candidate), parse(current)) else {
+        return false;
+    };
+    let length = candidate.len().max(current.len());
+    candidate.resize(length, 0);
+    current.resize(length, 0);
+    candidate > current
+}
+
 #[tauri::command]
 pub async fn bluetooth_ready() -> Result<bool, String> {
     #[cfg(target_os = "android")]

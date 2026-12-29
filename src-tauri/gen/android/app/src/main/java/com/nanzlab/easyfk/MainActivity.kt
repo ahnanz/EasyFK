@@ -18,6 +18,7 @@ import kotlin.math.abs
 class MainActivity : TauriActivity() {
   private var webViewRef: WebView? = null
   private var lastAxes = FloatArray(6)
+  private var vaderUsbBridge: VaderUsbBridge? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
@@ -27,6 +28,15 @@ class MainActivity : TauriActivity() {
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
     webViewRef = webView
+    vaderUsbBridge = VaderUsbBridge(applicationContext)
+    webView.addJavascriptInterface(vaderUsbBridge!!, "EasyFkVaderUsb")
+  }
+
+  override fun onDestroy() {
+    vaderUsbBridge?.shutdown()
+    vaderUsbBridge = null
+    webViewRef = null
+    super.onDestroy()
   }
 
   private fun labelForKeyCode(code: Int): String? = when (code) {

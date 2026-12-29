@@ -6,6 +6,7 @@ This inventory covers the project source and direct runtime/build dependencies. 
 
 ## Hardware-protocol attribution
 
+- **Mikalai Kaliaha / OpenFlydigi** — Vader 5 Pro USB-HID identity framing and firmware field layouts referenced for the read-only identification path. The implementation is a Rust reimplementation; OpenFlydigi source is MIT and its protocol research docs are CC0-1.0. See bundled `NOTICE-openflydigi.txt`.
 - **Amjad AAYD / Voltgeist** — upstream EasySMX KeyLinker packet framing and LT165 screen-transfer protocol research used as a reference for the Rust implementation. Upstream project: [github.com/AmjadAAYD/Voltgeist](https://github.com/AmjadAAYD/Voltgeist), GPL-3.0-or-later. EasyFK does not include Voltgeist's desktop UI or its other-controller implementations.
 - **Mike Wakerly and contributors / usb-serial-for-android** — Android USB serial driver-protocol lineage used by the Rust `android-usb-serial` dependency through tauri-plugin-serialplugin; MIT. See the bundled [`NOTICE-android-usb-serial.txt`](public/licenses/NOTICE-android-usb-serial.txt).
 - **EasySMX** — EasySMX and X20 Pro are product/trademark references identifying the compatible hardware. NanzLab is independent and not affiliated with or endorsed by EasySMX.

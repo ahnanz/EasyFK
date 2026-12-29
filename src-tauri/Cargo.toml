@@ -1,6 +1,6 @@
 [package]
 name = "easyfk-android"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 authors = ["NanzLab"]
 license = "GPL-3.0-or-later"
@@ -20,6 +20,8 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 tauri = { version = "2", features = [] }
 tokio = { version = "1", features = ["sync", "time"] }
 uuid = "1"

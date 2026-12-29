@@ -1,6 +1,6 @@
 # EasyFK for Android
 
-**EasyFK by NanzLab** is an independent Android companion focused exclusively on the **EasySMX X20 Pro**.
+**EasyFK by NanzLab** is an independent Android companion for the **EasySMX X20 Pro**, with early USB-HID identification and firmware checking for the **Flydigi Vader 5 Pro**.
 
 - **Bluetooth Low Energy** is used for controller discovery, identity verification, and controller settings.
 - **USB-C OTG** is used for front LCD artwork transfer through the controller's LT165 white-flash serial interface.
@@ -11,6 +11,7 @@ EasyFK is not affiliated with or endorsed by EasySMX or Voltgeist. It does not u
 
 ## Current implementation status
 
+- Flydigi Vader 5 Pro (VID:PID `37D7:2401`): Android USB-HID enumeration and permission over cable/receiver, vendor configuration-interface parsing, read-only identity/battery/all-chip firmware detection for legacy 7.1 and GPA6 7.2, and a read-only Flydigi Main-firmware catalog check. Settings/profile reads and writes are still being added. Firmware downloads are shown only from the trusted Flydigi CDN; flashing is gated pending the validated multi-chip update/recovery workflow. Unknown firmware/protocol stays read-only.
 - Rust KeyLinker packet framing, CRC-8, scrambling, X20 Pro VID/PID verification, and a conservative configuration-opcode guard.
 - BLE permission flow, service scan, identity request, battery read (exact percentage from the standard BLE battery service when exposed, plus the verified KeyLinker power query: four-step level 1–4 and charging — the pad reports steps, not an exact percentage), and disconnect handling.
 - Studio configuration over BLE with safe read → diff → write → read-back verification for button assignments, stick/trigger curves, vibration ceilings, RGB lighting (24-byte record patched in place), and M1–M6 macros. Every write chunk requires the KeyLinker ACK (`02 DF AA`); every written section is re-read and compared before success is reported. Turbo is not written over BLE in this build, and empty macro slots are left untouched rather than cleared. Macros can also be captured live: the Android activity forwards paired-gamepad key/stick events into the Studio recorder (with a WebView Gamepad API fallback), which turns held combinations and gaps into timed steps.
@@ -36,6 +37,7 @@ Use a data-capable cable and an OTG-capable phone. Do not disconnect the cable d
 - USB screen writes require exact USB identity `EEEF:268A`, the X20 Pro LT165 chip handshake, and an allowlisted flash ID.
 - Screen writes are limited to the documented image and metadata regions. Transfer results are not reported as successful unless both regions pass controller CRC verification.
 - KeyLinker firmware/bootloader mode (`0x1D`) and unknown configuration opcodes are blocked through the generic write/config paths. The single exception is the read-only battery power query: `0x1D` with the exact `[0x02, 0xDF, 0xAB]` payload, always followed by `0x1E` NormalMode — every other `0x1D` payload stays blocked. Screen art transfer is not a firmware updater.
+- Vader 5 Pro firmware checks send only the reported DeviceType and current Main firmware version to Flydigi's official catalog; no serial/UID or profile data is sent. Firmware flashing remains disabled until the full multi-chip update order, image validation, USB loader transition, read-back, and recovery path are validated on hardware.
 
 ## Build requirements
 
@@ -63,7 +65,7 @@ cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
 npm run build
 ```
 
-The Rust protocol/encoder tests (22) and frontend production build pass, and the Android Rust library cross-compiles for `aarch64-linux-android`. The signed APK in `INSTALL.md` verifies with `apksigner` (v2/v3) and `zipalign`; physical-device BLE/USB transfers remain unverified.
+The Rust protocol/encoder tests (29) and frontend production build pass, and the Android Rust library cross-compiles for `aarch64-linux-android`. The signed APK in `INSTALL.md` verifies with `apksigner` (v2/v3) and `zipalign`; physical-device BLE/USB transfers remain unverified.
 
 ## Credits and licensing
 

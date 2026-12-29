@@ -11,6 +11,7 @@
 use std::fmt;
 
 pub mod config;
+pub mod flydigi;
 pub mod macro_codec;
 pub mod screen;
 
